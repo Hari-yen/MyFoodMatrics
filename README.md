@@ -1,3 +1,8 @@
+# MyFoodMatrics
+
+![CI Pipeline](https://github.com/Hari-yen/MyFoodMatrics/actions/workflows/ci.yml/badge.svg)
+
+
 # MyFoodMatrics (MFM) - Modern Nutrition Tracking Application
 
 MyFoodMatrics is a comprehensive nutrition tracking application that combines AI-powered meal analysis, personalized diet planning, and gamified progress tracking to help users achieve their health goals.
