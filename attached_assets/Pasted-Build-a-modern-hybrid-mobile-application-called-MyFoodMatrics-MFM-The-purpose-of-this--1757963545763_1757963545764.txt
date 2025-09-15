@@ -1,0 +1,185 @@
+Build a **modern hybrid mobile application** called **MyFoodMatrics (MFM)**.  
+The purpose of this app is to deliver **personalized nutrition tracking, AI-powered meal planning, and progress visualization**, with **perfect integration of frontend and backend systems**.
+
+## 🔹 Technical Stack
+- **Frontend (Mobile)**: Expo (React Native) + shadcn/ui components + Recharts for charts
+- **Frontend (Web Dashboard, optional)**: React (Vite) for admin/extended UI
+- **Backend**: Node.js + Express
+- **Database**: PostgreSQL (Neon/Supabase) + Drizzle ORM for schema & migrations
+- **Authentication**: JWT + secure local storage on mobile
+- **AI Integrations**:
+  - OpenAI GPT-4o-mini → OCR, ingredient analysis, conversational ChefAI, nutrition scoring
+  - RAG / CRAG pipeline for personalized recommendations (retrieval from user history + AI contextual responses)
+- **External Integrations**:
+  - OpenFoodFacts + USDA APIs → nutrition data
+  - Fitbit, Google Fit, Apple Health → activity data sync
+  - Optional: DALL·E / Stable Diffusion → recipe images
+- **Gamification**: XP, streaks, badge gallery
+- **Exports**: CSV, PDF (reportlab)
+
+---
+
+## 🔹 Tab Navigation
+App will have 5 primary tabs:
+
+### 1. **Home (Dashboard)**
+**Purpose**: Quick snapshot of user’s health.
+**UI Structure**:
+- Greeting: “Good Morning, [Name] 🌸”
+- Progress Rings: Calories consumed vs target
+- Smart Nutrition Score: 0–100 dial with letter grade (A–D)
+- Weekly Trends: line chart (calories, macros, scores)
+- Streaks + XP progress bar
+- Quick Recommended Meal of the Day (powered by ChefAI)
+- Calories Consumed vs Burned (using fitness tracker integration)
+
+**Backend Integrations**:
+- `/dashboard/today` and `/dashboard/trends`
+- Aggregation from `dailyNutrition` + `events`
+
+---
+
+### 2. **Log Meal**
+**Purpose**: Multi-modal food logging.
+**UI Structure**:
+- Options: Upload Photo, Barcode Scan, Voice Input, Text Entry
+- Meal Snapshot Card: photo, nutrition score, macro donut
+- Nutrient Insights: accordion tabs for macros, micros, health benefits, eco impact
+- Recommendations as pill-style chips (e.g., “+ Protein,” “Swap Brown Rice”)
+- Save Meal button → shows XP reward
+
+**Backend Integrations**:
+- OCR pipeline (photo → text → ingredients via GPT-4o-mini)
+- OpenFoodFacts + USDA DB for nutrition lookup
+- Sustainability DB (CO₂ + water footprint)
+- `mealLogs` + `ingredients` tables
+
+---
+
+### 3. **Diet Plan**
+**Purpose**: Personalized plans + progress tracking.
+**UI Structure**:
+- **Plan Overview Card**
+  - Title (e.g., “Empowered Muscle Mastery Plan”)
+  - Status (Active/Paused)
+  - Days Completed vs Remaining
+- **Daily Plan Timeline**
+  - Cards for Breakfast, Lunch, Dinner, Snacks
+  - Each slot: suggested meal (photo + macros + score)
+  - CTA → “Swap with ChefAI”
+- **Weekly Calendar View**
+  - Scrollable week grid
+  - Compliance shown via color codes (green = on track, red = off plan)
+- **Plan Adjustments Panel**
+  - Smart Suggestions → “Boost Protein Intake,” “Reduce Sodium”
+  - CTA Button → “Auto-adjust with AI”
+
+**Backend Integrations**:
+- ChefAI engine for meal swaps
+- `dietPlans` + `myMeals` tables
+- RAG pipeline for personalized adjustments
+- `/dietplan/today`, `/dietplan/week`
+
+---
+
+### 4. **ChefAI**
+**Purpose**: Conversational recipe assistant.
+**UI Structure**:
+- Chat-like interface: user can ask “Make me a 500 kcal vegan dinner”
+- Recipe Card Output:
+  - Image (AI-generated or stock)
+  - Ingredients list (linked to shopping list)
+  - Step-by-step cooking method
+  - Nutrition summary (score + macros)
+- One-Tap Actions:
+  - “Add to Diet Plan”
+  - “Save to MyMeals”
+  - “Add Ingredients to Shopping List”
+
+**Backend Integrations**:
+- GPT-4o-mini (chat, recipe generation)
+- Recipe DB + USDA APIs
+- `shoppingLists`, `myMeals` tables
+- Optional: image generation (DALL·E, SDXL)
+
+---
+
+### 5. **Profile**
+**Purpose**: Personalization hub.
+**UI Structure**:
+- User Info Card (photo, name, goals)
+- Settings: dietary preferences, allergies, restrictions
+- Progress Insights: lifetime stats (meals logged, streaks, badges)
+- Integrations Settings:
+  - Fitbit, Google Fit, Apple Health (OAuth)
+- Data Export Section (CSV, PDF)
+- Badge Gallery (gamification showcase)
+
+**Backend Integrations**:
+- `users`, `events`, `myMeals`
+- OAuth integration for health sync
+- Reportlab (PDF export), Pandas (CSV export)
+
+---
+
+## 🔹 Core Features
+
+### 1. User-Friendly Onboarding Tour
+- Interactive tutorial with tooltips + progress markers
+- Collects dietary preferences, health goals
+- Guides user through core tabs
+- Stored as `has_completed_onboarding` in user profile
+
+### 2. Personalized Meal Recommendations
+- AI-driven suggestions based on:
+  - Diet restrictions (vegan, keto, gluten-free)
+  - Fitness goals (muscle gain, weight loss)
+  - Past logged meals
+- Delivered in Diet Plan tab + Home tab highlights
+
+### 3. Interactive Progress Charts
+- Daily, weekly, monthly tracking
+- Graph types: rings, donuts, smooth line charts
+- Highlights missed nutrient targets (e.g., low fiber)
+
+### 4. Ingredient Scanner
+- Barcode + photo OCR
+- Instant nutrition lookup + eco impact
+- Save to “My Ingredients” library
+
+### 5. Fitness Tracker Integrations
+- Sync with Fitbit, Apple Health, Google Fit
+- Import activity (steps, calories burned, HR)
+- Show “Calories In vs Out” on dashboard
+- Store in `activityLogs` table
+
+---
+
+## 🔹 Development Approach
+- Use **incremental loops** → build, test, refine each tab
+- Use **RAG (Retrieval-Augmented Generation)** → recall user’s meals, preferences, past streaks when generating recommendations
+- Use **CRAG (Conversational RAG)** → contextualize ChefAI chats with history & profile
+- Ensure **precision + accuracy** in DB schema, API contracts, and UI consistency
+- Separate layers cleanly:
+  - `/client` → React Native frontend
+  - `/server` → Express backend
+  - `/shared` → Types, API schemas
+  - `/db` → Drizzle migrations, schema
+- Include `.env.example` with required vars:
+  - `OPENAI_API_KEY`
+  - `NEON_DATABASE_URL`
+  - `JWT_SECRET`
+  - `EXPO_PUBLIC_API_URL`
+
+---
+
+## 🔹 Deliverables
+- Full project structure with `/client`, `/server`, `/shared`, `/db`
+- Mobile-ready Expo frontend with tabs (Home, Log Meal, Diet Plan, ChefAI, Profile)
+- Backend with secure JWT auth + modular routes
+- Drizzle ORM schema + migrations for:
+  - `users`, `mealLogs`, `dietPlans`, `myMeals`, `dailyNutrition`, `events`, `shoppingLists`, `activityLogs`
+- README.md with setup steps (Replit compatible)
+- Example seed data (demo user + demo plan)
+- Sample API call flows for logging a meal, fetching dashboard data, and interacting with ChefAI
+
