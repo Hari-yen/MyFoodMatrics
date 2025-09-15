@@ -6,8 +6,22 @@ export interface User {
   email: string;
   fullName: string;
   avatar?: string;
+  age?: number;
+  weight?: string;
+  height?: string;
+  activityLevel?: string;
+  goal?: string;
+  dietType?: string;
+  allergies?: string[];
+  restrictions?: string[];
+  dailyCalories?: number;
+  proteinTarget?: number;
+  carbTarget?: number;
+  fatTarget?: number;
+  fiberTarget?: number;
   totalXp: number;
   currentStreak: number;
+  longestStreak?: number;
   badges: string[];
   hasCompletedOnboarding: boolean;
 }

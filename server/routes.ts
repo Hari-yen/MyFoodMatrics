@@ -5,11 +5,50 @@ import bcrypt from "bcryptjs";
 import { storage } from "./storage";
 import { insertUserSchema, insertMealLogSchema, insertDietPlanSchema, insertMyMealSchema } from "@shared/schema";
 import { openAIService } from "./services/openai";
-import { nutritionService } from "./services/nutrition";
-import { gamificationService } from "./services/gamification";
+// Import services that are available
+// Note: nutrition and gamification services will be imported inline for now
 import { z } from "zod";
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
+
+// Inline helper functions (to be moved to services later)
+function calculateNutritionScore(mealData: any): number {
+  let score = 50; // Base score
+  
+  const calories = Number(mealData.calories);
+  const protein = Number(mealData.protein);
+  const carbs = Number(mealData.carbs);
+  const fat = Number(mealData.fat);
+  const fiber = Number(mealData.fiber || 0);
+  const sugar = Number(mealData.sugar || 0);
+  const sodium = Number(mealData.sodium || 0);
+
+  // Protein quality (20 points max)
+  const proteinPercentage = (protein * 4) / calories * 100;
+  if (proteinPercentage >= 20) score += 20;
+  else if (proteinPercentage >= 15) score += 15;
+  else if (proteinPercentage >= 10) score += 10;
+  else score += Math.max(0, proteinPercentage / 2);
+
+  // Fiber content (15 points max)
+  if (fiber >= 8) score += 15;
+  else if (fiber >= 5) score += 10;
+  else if (fiber >= 3) score += 5;
+
+  return Math.min(100, Math.max(0, Math.round(score)));
+}
+
+function calculateMealXP(nutritionScore: number): number {
+  let xp = 10; // Base XP for logging a meal
+  
+  if (nutritionScore >= 90) xp += 25;
+  else if (nutritionScore >= 85) xp += 20;
+  else if (nutritionScore >= 80) xp += 15;
+  else if (nutritionScore >= 75) xp += 10;
+  else if (nutritionScore >= 70) xp += 5;
+  
+  return xp;
+}
 
 // Middleware for JWT authentication
 const authenticateToken = async (req: any, res: any, next: any) => {
@@ -155,11 +194,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId
       });
 
-      // Calculate nutrition score
-      const nutritionScore = nutritionService.calculateNutritionScore(mealData);
+      // Calculate nutrition score (inline implementation)
+      const nutritionScore = calculateNutritionScore(mealData);
       
-      // Calculate XP earned
-      const xpEarned = gamificationService.calculateMealXP(nutritionScore);
+      // Calculate XP earned (inline implementation)
+      const xpEarned = calculateMealXP(nutritionScore);
 
       const mealLog = await storage.createMealLog({
         ...mealData,
@@ -179,15 +218,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         totalCarbs: String(Number(existingDaily?.totalCarbs || 0) + Number(mealData.carbs)),
         totalFat: String(Number(existingDaily?.totalFat || 0) + Number(mealData.fat)),
         totalFiber: String(Number(existingDaily?.totalFiber || 0) + Number(mealData.fiber || 0)),
-        nutritionScore: nutritionService.calculateDailyScore(userId, today),
+        nutritionScore: Math.round(nutritionScore), // Use meal score as daily score for now
         waterIntake: existingDaily?.waterIntake || 0,
         caloriesBurned: existingDaily?.caloriesBurned || "0",
         steps: existingDaily?.steps || 0,
         activeMinutes: existingDaily?.activeMinutes || 0
       });
 
-      // Update user XP and streaks
-      await gamificationService.updateUserProgress(userId, xpEarned);
+      // Update user XP and streaks (simplified for now)
+      const user = await storage.getUser(userId);
+      if (user) {
+        await storage.updateUser(userId, {
+          totalXp: (user.totalXp || 0) + xpEarned
+        });
+      }
 
       // Create event
       await storage.createEvent({
